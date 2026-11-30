@@ -10,6 +10,16 @@ import userRoutes from "./routes/user.routes.js";
 import walletRoutes from "./routes/wallet.routes.js";
 import transactionRoutes from "./routes/transaction.routes.js";
 import kycRoutes from "./routes/kyc.routes.js";
+import notificationRoutes from "./routes/notification.routes.js";
+import onboardingRoutes from "./routes/onboarding.routes.js";
+import feedbackRoutes from "./routes/feedback.routes.js";
+import adminRoutes from "./routes/admin.routes.js";
+import { globalLimiter } from "./middlewares/rateLimit.middleware.js";
+import { rejectUnsafeKeys } from "./middlewares/sanitize.middleware.js";
+import { paystackWebhook } from "./controllers/paystack.controller.js";
+import paystackRoutes from "./routes/paystack.routes.js";
+import aiRoutes from "./routes/ai.routes.js";
+import docsRoutes from "./routes/docs.routes.js";
 
 const app: Application = express();
 
@@ -24,12 +34,21 @@ app.use(
   }),
 );
 
+// Raw body for the webhook, so the signature can be checked
+app.post(
+  "/api/v1/paystack/webhook",
+  express.raw({ type: "application/json", limit: "100kb" }),
+  paystackWebhook,
+);
+
 // Parse incoming JSON requests
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: "10kb" }));
+app.use(express.urlencoded({ extended: true, limit: "10kb" }));
 
 // Cookie parser middleware
 app.use(cookieParser());
+
+app.use(rejectUnsafeKeys);
 
 // HTTP request logger
 app.use(morgan("dev"));
@@ -43,12 +62,21 @@ app.get("/api/health", (req: Request, res: Response) => {
   });
 });
 
+app.use("/api/v1", globalLimiter);
+app.use("/api/docs", docsRoutes);
+
 // ─── API Routes ──────────────────────────────────────────────────
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", userRoutes);
 app.use("/api/v1/wallet", walletRoutes);
 app.use("/api/v1/transactions", transactionRoutes);
 app.use("/api/v1/kyc", kycRoutes);
+app.use("/api/v1/notifications", notificationRoutes);
+app.use("/api/v1/onboarding", onboardingRoutes);
+app.use("/api/v1/feedback", feedbackRoutes);
+app.use("/api/v1/admin", adminRoutes);
+app.use("/api/v1/paystack", paystackRoutes);
+app.use("/api/v1/ai", aiRoutes);
 
 // 404 handler — catches all unmatched routes (must be after all routes)
 app.all("/{*path}", (req: Request, res: Response, next: NextFunction) => {
