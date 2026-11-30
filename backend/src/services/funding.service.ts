@@ -95,7 +95,8 @@ export const confirmDeposit = async (
 
   if (verified.amount !== deposit.amountKobo || verified.currency !== "NGN") {
     await Deposit.updateOne(
-      { _id: deposit._id, status: "pending" },
+      { _id: deposit._id, status: { $in: ["pending", "expired"] } },
+
       { status: "failed", failureReason: "Amount or currency mismatch" },
     );
     return { outcome: "failed" };
@@ -111,7 +112,7 @@ export const confirmDeposit = async (
 
       // Only one caller can move a deposit from pending to success
       const claimed = await Deposit.findOneAndUpdate(
-        { _id: deposit._id, status: "pending" },
+        { _id: deposit._id, status: { $in: ["pending", "expired"] } },
         { status: "success", paidAt: new Date() },
         { session },
       );
