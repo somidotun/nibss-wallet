@@ -1,6 +1,11 @@
 import { Document, Types } from "mongoose";
 
-export const DEPOSIT_STATUSES = ["pending", "success", "failed"] as const;
+export const DEPOSIT_STATUSES = [
+  "pending",
+  "success",
+  "failed",
+  "expired",
+] as const;
 export type DepositStatus = (typeof DEPOSIT_STATUSES)[number];
 
 export interface IDeposit extends Document {

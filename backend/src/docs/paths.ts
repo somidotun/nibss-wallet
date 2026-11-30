@@ -413,7 +413,7 @@ export const paths: Record<string, Json> = {
         schema: envelope(
           obj({
             reference: str(),
-            status: enumOf(["pending", "success", "failed"]),
+            status: enumOf(["pending", "success", "failed", "expired"]),
             amount: num(),
           }),
         ),
